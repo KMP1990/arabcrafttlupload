@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>القسم - ArabCraft</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-content">
+            <a href="/" class="logo">📁 ArabCraft</a>
+            <div class="nav-links">
+                <a href="/">الرئيسية</a>
+                <a href="stats.html">الإحصائيات</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div id="category-header" style="text-align: center; margin-bottom: 2rem;"></div>
+        
+        <div class="upload-area" id="uploadArea">
+            <div style="font-size: 3rem;">📤</div>
+            <h3>اسحب وأفلت الملفات هنا</h3>
+            <input type="file" id="fileInput" style="display: none;">
+            <button class="upload-btn" onclick="document.getElementById('fileInput').click()">اختر ملف</button>
+        </div>
+        
+        <h2>📁 الملفات</h2>
+        <div id="files-list" class="files-grid"></div>
+    </div>
+
+    <script>
+        const API_URL = 'https://your-api.onrender.com';
+        const urlParams = new URLSearchParams(window.location.search);
+        const categoryId = urlParams.get('id');
+        
+        async function loadCategory() {
+            const catsRes = await fetch(`${API_URL}/api/categories`);
+            const catsData = await catsRes.json();
+            const category = catsData.categories.find(c => c.id === categoryId);
+            
+            document.getElementById('category-header').innerHTML = `
+                <div style="font-size: 4rem;">${category.icon}</div>
+                <h1>${category.name}</h1>
+            `;
+            
+            const filesRes = await fetch(`${API_URL}/api/files`);
+            const filesData = await filesRes.json();
+            const files = Object.values(filesData.files).filter(f => f.category === categoryId);
+            
+            document.getElementById('files-list').innerHTML = files.map(file => `
+                <div class="file-card">
+                    <div class="file-icon">${category.icon}</div>
+                    <div class="file-name">${file.filename}</div>
+                    <div class="file-links">
+                        <a href="${API_URL}${file.url}" class="file-link" target="_blank">عرض</a>
+                        <a href="${API_URL}${file.downloadUrl}" class="file-link" target="_blank">تحميل</a>
+                    </div>
+                </div>
+            `).join('') || '<p>لا توجد ملفات</p>';
+            
+            const uploadArea = document.getElementById('uploadArea');
+            const fileInput = document.getElementById('fileInput');
+            
+            uploadArea.ondrop = async (e) => {
+                e.preventDefault();
+                const file = e.dataTransfer.files[0];
+                await uploadFile(file);
+            };
+            
+            uploadArea.ondragover = (e) => e.preventDefault();
+            
+            fileInput.onchange = async (e) => {
+                await uploadFile(e.target.files[0]);
+            };
+        }
+        
+        async function uploadFile(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('category', categoryId);
+            
+            uploadArea.innerHTML = '<div style="font-size: 2rem;">🔄 جاري الرفع...</div>';
+            
+            const res = await fetch(`${API_URL}/api/upload`, { 
+                method: 'POST', 
+                body: formData 
+            });
+            const result = await res.json();
+            
+            if (result.success) {
+                uploadArea.innerHTML = `
+                    <div style="font-size: 3rem;">✅</div>
+                    <h3>تم الرفع بنجاح!</h3>
+                    <button class="upload-btn" onclick="location.reload()">رفع ملف آخر</button>
+                `;
+            } else {
+                uploadArea.innerHTML = `
+                    <div style="font-size: 3rem;">❌</div>
+                    <h3>${result.error || 'فشل الرفع'}</h3>
+                    <button class="upload-btn" onclick="location.reload()">حاول مرة ثانية</button>
+                `;
+            }
+        }
+        
+        loadCategory();
+    </script>
+</body>
+</html>

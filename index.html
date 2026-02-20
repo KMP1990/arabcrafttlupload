@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>ArabCraft</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-content">
+            <a href="/" class="logo">📁 ArabCraft</a>
+            <div class="nav-links">
+                <a href="/">الرئيسية</a>
+                <a href="stats.html">الإحصائيات</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div id="categories" class="categories-grid"></div>
+        <h2>🆕 أحدث الملفات</h2>
+        <div id="recent-files" class="files-grid"></div>
+    </div>
+
+    <script>
+        // غير الرابط هذا لرابط API حقك
+        const API_URL = 'https://your-api.onrender.com';
+        
+        async function loadData() {
+            const catsRes = await fetch(`${API_URL}/api/categories`);
+            const catsData = await catsRes.json();
+            
+            const filesRes = await fetch(`${API_URL}/api/files`);
+            const filesData = await filesRes.json();
+            
+            const files = Object.values(filesData.files);
+            
+            document.getElementById('categories').innerHTML = catsData.categories.map(cat => {
+                const catFiles = files.filter(f => f.category === cat.id).length;
+                return `
+                    <div class="category-card" onclick="window.location.href='category.html?id=${cat.id}'">
+                        <div class="category-icon">${cat.icon}</div>
+                        <div class="category-name">${cat.name}</div>
+                        <div>📦 ${catFiles} ملف</div>
+                    </div>
+                `;
+            }).join('');
+            
+            const recent = files.sort((a, b) => b.timestamp - a.timestamp).slice(0, 6);
+            document.getElementById('recent-files').innerHTML = recent.map(file => {
+                const cat = catsData.categories.find(c => c.id === file.category) || catsData.categories[4];
+                return `
+                    <div class="file-card">
+                        <div class="file-icon">${cat.icon}</div>
+                        <div class="file-name">${file.filename}</div>
+                        <div class="file-links">
+                            <a href="${API_URL}${file.url}" class="file-link" target="_blank">عرض</a>
+                            <a href="${API_URL}${file.downloadUrl}" class="file-link" target="_blank">تحميل</a>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        loadData();
+    </script>
+</body>
+</html>
